@@ -1,0 +1,39 @@
+<!doctype html><meta charset="utf-8"><title>limits</title>
+<style>body{margin:0;background:#000}canvas{display:block;width:100vw;height:100vh}</style><canvas id="c"></canvas><div id="veil"></div>
+<script type="module">
+// How much can this chip draw? A grey stand-in for the city inside the vein: a vessel 1 km across and 3 km long, houses all the way round, a crowd on its floor.
+// node tools/shot.mjs <outDir> --plain --uncapped --url http://localhost:5223/tools/limits.html "city=run('city')"
+import * as THREE from 'three';
+const R = 500, L = 3000, r = new THREE.WebGLRenderer({ canvas: c, antialias: false, powerPreference: 'default' }), scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, .3, 4000), time = { value: 0 };
+r.setSize(innerWidth, innerHeight, false); scene.background = new THREE.Color(.32, .07, .05); r.info.autoReset = false;
+let seed = 1; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const haze = `float d = length(vW - cameraPosition); col = mix(col, vec3(.32,.07,.05) + .5 * vec3(1.,.4,.2) * pow(max(dot(normalize(vW - cameraPosition), vec3(0.,0.,-1.)), 0.), 24.), 1. - exp(-d / 900.));`;
+// houses: windows, floors and light all come from the shader, none from geometry
+const house = new THREE.ShaderMaterial({ uniforms: { time }, vertexShader: `varying vec3 vN, vW, vL; varying float vS; void main() { vec4 w = instanceMatrix * vec4(position, 1.); vS = fract(instanceMatrix[3].x * 7.31 + instanceMatrix[3].z * 3.17); vL = vec3(uv.x * 14., position.y * length(instanceMatrix[1].xyz) / 3.2, 0.); vN = normalize(mat3(instanceMatrix) * normal); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
+  fragmentShader: `varying vec3 vN, vW, vL; varying float vS; uniform float time; float h(vec2 p) { return fract(sin(dot(p, vec2(12.99, 78.2))) * 43758.5); }
+  void main() { vec2 id = floor(vL.xy), f = fract(vL.xy) - .5; float lit = step(.45, h(id + vS * 91.)), w = fwidth(vL.x) + fwidth(vL.y), win = 1. - smoothstep(.0, .06 + w, length(f * vec2(1.6, 1.)) - .3); win *= clamp(1.4 - w, .25, 1.);
+  vec3 n = normalize(vN), base = mix(vec3(.45,.13,.09), vec3(.36,.12,.22), vS) * (.75 + .25 * sin(vL.y * 6.28)), col = base * (.25 + .8 * max(dot(n, normalize(vec3(.2,.5,-.8))), 0.) + .2 * n.y); col = mix(col, lit * vec3(1.6, .95, .45) + .02, win); ${haze} gl_FragColor = vec4(pow(col, vec3(.4545)), 1.); }` });
+// people: legs and arms swing in the vertex shader, so nobody costs the processor anything
+const folk = new THREE.ShaderMaterial({ uniforms: { time }, vertexShader: `uniform float time; varying vec3 vN, vW; varying float vS; void main() { vS = fract(instanceMatrix[3].x * 5.13); vec3 p = position; float ph = time * 6. + vS * 40., low = 1. - smoothstep(.0, .9, p.y); p.z += low * .35 * sin(ph) * sign(p.x); p.y += .04 * abs(cos(ph)); vec4 w = instanceMatrix * vec4(p, 1.); w.z -= mod(time * (1. + vS), 40.); vN = normal; vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
+  fragmentShader: `varying vec3 vN, vW; varying float vS; void main() { vec3 n = normalize(vN), col = mix(vec3(.75,.08,.06), vec3(.9,.75,.6), step(.8, vS)) * (.35 + .7 * max(n.y * .5 + .5, 0.)); ${haze} gl_FragColor = vec4(pow(col, vec3(.4545)), 1.); }` });
+const tower = (around, up) => { const p = []; for (let i = 0; i <= up; i++) p.push(new THREE.Vector2(.5 + .05 * Math.sin(i / up * 40), i / up)); return new THREE.LatheGeometry(p, around); };
+const body = (around, up) => { const g = new THREE.CapsuleGeometry(.28, 1.15, Math.max(1, up >> 2), around, Math.max(1, up)); g.translate(0, .86, 0); return g; };
+const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), at = new THREE.Vector3(), s = new THREE.Vector3(), eyeZ = 40;
+function houses(n, geo, z0, z1) { const m = new THREE.InstancedMesh(geo, house, n); for (let i = 0; i < n; i++) { const a = rnd() * 6.283, z = -(z0 + (z1 - z0) * rnd()), dir = new THREE.Vector3(-Math.cos(a), -Math.sin(a), 0); at.set(Math.cos(a) * R, Math.sin(a) * R, z); q.setFromUnitVectors(up, dir); const w = 14 + rnd() * 16; s.set(w, 25 + rnd() ** 3 * 130, w); m.setMatrixAt(i, m4.compose(at, q, s)); } m.frustumCulled = false; scene.add(m); }
+function people(n, geo, z0, z1, wide) { const m = new THREE.InstancedMesh(geo, folk, n); for (let i = 0; i < n; i++) { const x = (rnd() - .5) * wide; at.set(x, -R * Math.sqrt(1 - (x / R) ** 2) + 100, -(z0 + (z1 - z0) * rnd())); s.setScalar(1); m.setMatrixAt(i, m4.compose(at, q.identity(), s)); } m.frustumCulled = false; scene.add(m); }
+const wall = new THREE.Mesh(new THREE.CylinderGeometry(R, R, L, 96, 60, true).rotateX(Math.PI / 2).translate(0, 0, -L / 2 + 100), new THREE.ShaderMaterial({ side: THREE.BackSide, vertexShader: 'varying vec3 vW; void main() { vW = (modelMatrix * vec4(position, 1.)).xyz; gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.); }', fragmentShader: `varying vec3 vW; void main() { vec3 col = vec3(.3,.09,.07); ${haze} gl_FragColor = vec4(pow(col, vec3(.4545)), 1.); }` }));
+const SETS = {
+  empty() {},
+  tri1() { houses(2000, tower(25, 10), 60, 2800); }, tri2() { houses(4000, tower(25, 10), 60, 2800); }, tri4() { houses(8000, tower(25, 10), 60, 2800); }, tri8() { houses(16000, tower(25, 10), 60, 2800); },
+  naive() { houses(20000, tower(32, 16), 60, 2800); people(20000, body(10, 12), 10, 900, 300); },
+  // near ones rich, far ones plain: the same number of houses and people as "naive"
+  city() { houses(150, tower(64, 60), 60, 260); houses(1850, tower(20, 10), 260, 800); houses(18000, tower(7, 2), 800, 2800); people(60, body(40, 60), 10, 40, 40); people(1500, body(8, 8), 40, 220, 200); people(18440, body(3, 1), 220, 900, 300); },
+  city2() { SETS.city(); SETS.city(); },
+};
+// Reading one pixel back makes the page wait until the chip has truly finished the frame; without it the times are far too good.
+const one = new Uint8Array(4), gl = r.getContext(), draw = (t) => { time.value = t / 1000; r.info.reset(); r.render(scene, cam); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, one); };
+window.run = (name, secs = 1.5) => { scene.clear(); seed = 1; if (name !== 'empty') scene.add(wall); SETS[name](); cam.position.set(0, -R + 130, eyeZ); cam.lookAt(0, -R + 250, -900); for (let i = 0; i < 4; i++) draw(i * 16); const t0 = performance.now(), all = []; while (performance.now() - t0 < secs * 1000 || all.length < 5) { const t = performance.now(); draw(t); all.push(performance.now() - t); } all.sort((a, b) => a - b); const ms = all[all.length >> 1]; return `${name}: ${ms.toFixed(1)} ms = ${(1000 / ms).toFixed(0)} fps, ${(r.info.render.triangles / 1e6).toFixed(2)} M triangles, ${r.info.render.calls} draws, ${all.length} frames`; };
+// The chip's own stopwatch: counts only this page's work, so another page drawing at the same time matters much less. Lowest quarter of the readings, again to leave out interruptions.
+window.chip = async (name, frames = 60) => { const x = gl.getExtension('EXT_disjoint_timer_query_webgl2'); if (!x) return 'no timer'; run(name, .05); const got = []; for (let i = 0; i < frames; i++) { const k = gl.createQuery(); gl.beginQuery(x.TIME_ELAPSED_EXT, k); r.render(scene, cam); gl.endQuery(x.TIME_ELAPSED_EXT); gl.flush(); for (let j = 0; j < 200 && !gl.getQueryParameter(k, gl.QUERY_RESULT_AVAILABLE); j++) await new Promise((f) => setTimeout(f, 1)); if (!gl.getParameter(x.GPU_DISJOINT_EXT)) got.push(gl.getQueryParameter(k, gl.QUERY_RESULT) / 1e6); gl.deleteQuery(k); } got.sort((a, b) => a - b); return `${name}: chip ${got[got.length >> 2]?.toFixed(2)} ms (lowest ${got[0]?.toFixed(2)}, middle ${got[got.length >> 1]?.toFixed(2)}, ${got.length} readings)`; };
+veil.className = 'up';
+</script>
