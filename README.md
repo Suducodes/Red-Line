@@ -3,17 +3,16 @@
 A metro ride through the bloodstream, from blue blood to red. Every stop is a city and the cells are its people.
 The plan, look rules and order of work are in [ARCHITECTURE.md](ARCHITECTURE.md).
 
-**Play it: https://suducodes.github.io/Red-Line/** (a computer with a keyboard; sound on)
+**Play it: https://suducodes.github.io/Red-Line/** (a computer with a keyboard)
 
 ![The market](docs-shots/3-market.jpg)
 
 You are a T cell on your first day, guarding No. 120, a red blood cell on hers. Four shops, four jars of used air, one train to the lungs.
-Before it starts you find your own pulse and tap it in: from then on the whole city, its light, its music and its work, beats at the speed of your heart.
+Before it starts you find your own pulse and tap it in: from then on the whole city, its light and its work, beats at the speed of your heart.
 
 - **Chapter one, "First shift"**: pump the bakery's fire (mitochondria), pull the ropes that make the town breathe (the diaphragm), thread beads by a pattern (a ribosome), collect a parcel from the post office (the Golgi), and find the last house.
 - **The big market**: wide streets on the inside of a vein, so the city curves up and over you. A motorbike, a map, a crowd.
 - **The train**: vena cava, right atrium, tricuspid valve, right ventricle, pulmonary valve, pulmonary artery, lungs.
-- **Sound**: no recordings. Heart, music, voices and engine are computed in the browser when the game starts.
 
 ![Pulling the ropes](docs-shots/2-ropes.jpg)
 
@@ -25,7 +24,6 @@ Before it starts you find your own pulse and tap it in: from then on the whole c
 | Space | go on |
 | 1 2 3 | beads |
 | Drag, wheel | look around |
-| N | sound off and on |
 
 ## Run
 

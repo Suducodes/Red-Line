@@ -158,6 +158,6 @@ spots.set([c.x, y, c.z, Math.min(heart / 0.35, 1)], n++ * 4);
     }
     kinds.forEach((k, t) => k.forEach((q, L) => { q.g.instanceCount = count[t][L]; q.mesh.visible = count[t][L] > 0; })); disc.instanceCount = n; plate.material.uniforms.uHead.value = Math.atan2(air.toHeart.value.x, air.toHeart.value.z) + Math.PI;
   };
-  return { group, /** How many people are within earshot. */ close: (p: THREE.Vector3) => all.reduce((n, c) => n + (Math.hypot(c.x - p.x, c.z - p.z) < 11 ? 1 : 0), 0), update, show, all };
+  return { group, update, show, all };
 }
 export type Crowd = Awaited<ReturnType<typeof loadCrowd>>;
